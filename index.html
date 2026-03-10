@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unit Converter</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .converter { background: #1e293b; border-radius: 16px; padding: 32px; width: 100%; max-width: 400px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
+        h1 { font-size: 1.5rem; margin-bottom: 24px; color: #38bdf8; }
+        .category-tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+        .tab { background: #334155; border: none; color: #94a3b8; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 0.875rem; transition: all 0.2s; }
+        .tab.active { background: #38bdf8; color: #0f172a; font-weight: 600; }
+        .tab:hover:not(.active) { background: #475569; }
+        .input-group { margin-bottom: 16px; }
+        label { display: block; font-size: 0.75rem; color: #94a3b8; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+        input, select { width: 100%; padding: 12px 16px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: #fff; font-size: 1rem; }
+        input:focus, select:focus { outline: none; border-color: #38bdf8; }
+        .result { background: #0f172a; padding: 20px; border-radius: 8px; text-align: center; margin-top: 24px; }
+        .result-value { font-size: 2rem; font-weight: 700; color: #34d399; }
+        .result-unit { font-size: 0.875rem; color: #94a3b8; margin-top: 4px; }
+    </style>
+</head>
+<body>
+    <div class="converter">
+        <h1>⚡ Unit Converter</h1>
+        <div class="category-tabs">
+            <button class="tab active" data-cat="length">Length</button>
+            <button class="tab" data-cat="weight">Weight</button>
+            <button class="tab" data-cat="temp">Temp</button>
+            <button class="tab" data-cat="currency">Currency</button>
+        </div>
+        <div class="input-group">
+            <label>From</label>
+            <input type="number" id="inputValue" placeholder="Enter value" value="1">
+        </div>
+        <div class="input-group">
+            <label>Unit</label>
+            <select id="fromUnit"></select>
+        </div>
+        <div class="input-group">
+            <label>To Unit</label>
+            <select id="toUnit"></select>
+        </div>
+        <div class="result">
+            <div class="result-value" id="result">-</div>
+            <div class="result-unit" id="resultUnit"></div>
+        </div>
+    </div>
+    <script>
+        const conversions = {
+            length: { m: 1, km: 1000, cm: 0.01, mm: 0.001, inch: 0.0254, ft: 0.3048, yd: 0.9144, mile: 1609.34 },
+            weight: { kg: 1, g: 0.001, mg: 0.000001, lb: 0.453592, oz: 0.0283495, ton: 1000 },
+            temp: { celsius: 'C', fahrenheit: 'F', kelvin: 'K' },
+            currency: { USD: 1, EUR: 0.92, GBP: 0.79, JPY: 149.5, CNY: 7.24, RUB: 92.5 }
+        };
+        let currentCat = 'length';
+        const inputValue = document.getElementById('inputValue');
+        const fromUnit = document.getElementById('fromUnit');
+        const toUnit = document.getElementById('toUnit');
+        const result = document.getElementById('result');
+        const resultUnit = document.getElementById('resultUnit');
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                currentCat = tab.dataset.cat;
+                populateUnits();
+                convert();
+            });
+        });
+        inputValue.addEventListener('input', convert);
+        fromUnit.addEventListener('change', convert);
+        toUnit.addEventListener('change', convert);
+        function populateUnits() {
+            const units = Object.keys(conversions[currentCat]);
+            fromUnit.innerHTML = units.map(u => `<option value="${u}">${u}</option>`).join('');
+            toUnit.innerHTML = units.map(u => `<option value="${u}" ${u !== units[0] ? 'selected' : ''}>${u}</option>`).join('');
+        }
+        function convert() {
+            const val = parseFloat(inputValue.value);
+            if (isNaN(val)) { result.textContent = '-'; return; }
+            const from = fromUnit.value;
+            const to = toUnit.value;
+            let res;
+            if (currentCat === 'temp') {
+                let celsius = from === 'celsius' ? val : from === 'fahrenheit' ? (val - 32) * 5/9 : val - 273.15;
+                res = to === 'celsius' ? celsius : to === 'fahrenheit' ? celsius * 9/5 + 32 : celsius + 273.15;
+            } else {
+                const base = conversions[currentCat][from] * val;
+                res = base / conversions[currentCat][to];
+            }
+            result.textContent = res.toLocaleString(undefined, { maximumFractionDigits: 6 });
+            resultUnit.textContent = to;
+        }
+        populateUnits();
+    </script>
+</body>
+</html>
